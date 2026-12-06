@@ -1,13 +1,13 @@
 # LinkDock
 
-Eigene Favoriten-Synchronisierung zwischen **Chrome unter Windows** und **Safari unter macOS**, mit einem selbst gehosteten Server und SQLite.
+Eigene Favoriten-Synchronisierung zwischen **Chrome unter Windows**, **Firefox** und **Safari unter macOS**, mit einem selbst gehosteten Server und SQLite.
 
-Chrome synchronisiert seine komplette Lesezeichenleiste mit allen Unterordnern. Safari verwendet ein eigenes LinkDock-Menü für dieselbe Sammlung. Änderungen werden in beide Richtungen übertragen.
+Chrome und Firefox synchronisieren ihre komplette Lesezeichenleiste mit allen Unterordnern. Safari verwendet ein eigenes LinkDock-Menü für dieselbe Sammlung. Änderungen werden in beide Richtungen übertragen.
 
 - Links und Ordner erstellen, bearbeiten, verschieben, sortieren und löschen.
-- Eigener Löschdialog in **beiden Browsern**.
+- Eigener Löschdialog in **allen Browsern**.
 - Dark Mode als Standard, alternativ Hell oder System.
-- Favicons in Chrome; neutrale Link-Symbole in Safari.
+- Favicons in Chrome; neutrale Link-Symbole in Firefox und Safari.
 - Offline-Speicherung und anschließender Abgleich.
 - Versionsprüfung und Zusammenführung unabhängiger Änderungen; sichtbare Konflikte statt stiller Überschreibung.
 - Freies Serveradressfeld mit gezielter Freigabe des jeweiligen Hosts.
@@ -18,8 +18,9 @@ Die fertigen ZIP-Pakete stehen unter [Releases](https://github.com/fiveraptor/li
 
 1. [Server auf Debian installieren](docs/server.md).
 2. [Chrome installieren oder aktualisieren](docs/chrome.md).
-3. [Safari auf macOS installieren](docs/safari.md).
-4. In beiden Erweiterungen denselben Server und den lokal erzeugten Zugangsschlüssel eintragen.
+3. [Firefox installieren](docs/firefox.md).
+4. [Safari auf macOS installieren](docs/safari.md).
+5. In allen Erweiterungen denselben Server und den lokal erzeugten Zugangsschlüssel eintragen.
 
 Ein bereits eingerichteter Server mit API-Version 0.1.0 bleibt kompatibel. Die Projektversion beschreibt das Gesamtpaket, nicht eine Änderung des Synchronisierungsprotokolls.
 
@@ -33,7 +34,7 @@ npm test
 npm run package
 ```
 
-Die Browserordner entstehen in `dist/chrome` und `dist/safari`, die ZIP-Dateien in `dist/releases`. `dist` ist bewusst nicht in Git enthalten.
+Die Browserordner entstehen in `dist/chrome`, `dist/firefox` und `dist/safari`, die ZIP-Dateien in `dist/releases`. `dist` ist bewusst nicht in Git enthalten.
 
 ## Dokumentation
 
@@ -41,6 +42,7 @@ Die Browserordner entstehen in `dist/chrome` und `dist/safari`, die ZIP-Dateien 
 |---|---|
 | Debian/LXC, Konfiguration und Reverse-Proxy | [Server](docs/server.md) |
 | Bestehende Chrome-Erweiterung aktualisieren | [Chrome](docs/chrome.md) |
+| Firefox-Erweiterung signieren und installieren | [Firefox](docs/firefox.md) |
 | Temporärer Safari-Test, Xcode und Signierung | [Safari](docs/safari.md) |
 | Updates, Sicherung und Wiederherstellung | [Betrieb](docs/operations.md) |
 | API, Zusammenführung und Ordnerzuordnung | [Architektur](docs/architecture.md) |

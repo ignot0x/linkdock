@@ -19,7 +19,9 @@ Die Befehle lassen sich auch direkt als `node scripts/build.mjs`, `node scripts/
 
 ```text
 extension/shared/           Oberfläche, Validierung und Synchronisierung
-extension/platform/chrome/ Chrome-API und native Lesezeichenanbindung
+extension/native/          Native Lesezeichenanbindung für Chrome und Firefox
+extension/platform/chrome/ Chrome-API und Erkennung der Leiste
+extension/platform/firefox/ Firefox-API und Erkennung der Symbolleiste
 extension/platform/safari/ Safari-API und neutraler Adapter
 server/                    Dienst, Konfigurationsvorlage und Installer
 scripts/                   Build, Tests, ZIP-Pakete und Xcode-Projekt
@@ -38,6 +40,7 @@ Die Versionsnummer der Erweiterungen stammt aus `package.json`. `server/server.c
 - Serverauthentifizierung, gleichzeitige SQL-Schreibvorgänge, Revisionen und Persistenz.
 - Offline-Bearbeitung, verlorene Schreibantwort und zweites Chrome-Profil.
 - Chrome-Adapter: Einfügen, Umbenennen, Verschieben, Löschung, unbekannte Kinder und Wiederaufnahme nach unterbrochenem Erstellen.
+- Firefox-Adapter: Manifest, Symbolleiste, Trennlinien, andere Lesezeichenordner und fehlende Chrome-Ereignisse.
 - Safari-Adapter ohne Chrome-spezifische APIs.
 - Eigener Löschdialog: Abbrechen, Bestätigen, doppeltes Absenden und Fehleranzeige.
 - Serveradressvalidierung und verweigerte Host-Berechtigung ohne Übertragung eines Schlüssels.
@@ -49,9 +52,9 @@ Zusätzlich prüft CI JavaScript-Syntax, Dateiverweise und erzeugte ZIP-Pakete. 
 1. Versionsnummer in `package.json` erhöhen und Changelog ergänzen.
 2. `npm test` und `npm run package` ausführen.
 3. ZIP-Inhalte und Änderungen auf persönliche Daten prüfen.
-4. Chrome und Safari aus den neuen Paketen testen.
+4. Chrome, Firefox und Safari aus den neuen Paketen testen; die Firefox-ZIP bei addons.mozilla.org signieren lassen.
 5. Änderungen committen und nach GitHub übertragen.
-6. Eine GitHub Release mit den drei ZIP-Paketen aus `dist/releases` erstellen.
+6. Eine GitHub Release mit den vier ZIP-Paketen aus `dist/releases` erstellen.
 
 Konfigurationen, Datenbanken, Exporte, private Schlüssel und Apple-Signierdateien niemals mit `git add -f` aufnehmen. Der lokale Prüfer ist eine zusätzliche Hilfe und keine Garantie, dass jede Art von Geheimnis erkannt wird.
 

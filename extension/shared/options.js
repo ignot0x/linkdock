@@ -1,10 +1,16 @@
 import {serverAddress, serverOrigin} from './server-address.mjs';
-import {ext, nativeSync} from './browser.mjs';
+import {ext, nativeSync, browserName} from './browser.mjs';
 import {setTheme} from './theme.mjs';
 import {send,el} from './ui.mjs';
 let state;
-el('build-label').textContent=`${nativeSync?'CHROME':'SAFARI'} · ${ext.runtime.getManifest().version}`;
+el('build-label').textContent=`${browserName.toUpperCase()} · ${ext.runtime.getManifest().version}`;
 el('chrome-card').hidden=!nativeSync;
+// The bar card and its buttons are written for Chrome; name the actual browser.
+if(nativeSync&&browserName!=='Chrome'){
+  const walker=document.createTreeWalker(el('chrome-card'),NodeFilter.SHOW_TEXT);
+  for(let node;(node=walker.nextNode());)node.nodeValue=node.nodeValue.replaceAll('Chrome',browserName);
+}
+if(browserName==='Firefox')el('platform-description').textContent='Die komplette Firefox-Lesezeichen-Symbolleiste wird mit LinkDock synchronisiert. Lesezeichen-Menü, „Weitere Lesezeichen“ und Trennlinien bleiben außerhalb des Abgleichs. Ein Wechsel der Adresse ist für denselben LinkDock-Server gedacht.';
 if(!nativeSync)el('platform-description').textContent='Safari zeigt die gemeinsame Sammlung im LinkDock-Menü. Die eingebauten Safari-Lesezeichen bleiben unverändert. Links verwenden hier zunächst neutrale Websymbole.';
 function render(){
   if(!state)return;
@@ -13,7 +19,7 @@ function render(){
   el('conflicts').hidden=!state.conflicts.length;
   el('sync').disabled=!state.configured;
   const native=state.nativeStatus || {};
-  el('chrome-status').textContent=native.paused?'Chrome-Abgleich angehalten – bitte Wiederaufnahme prüfen.':native.linked ? `Gesamte Leiste verbunden.${native.skipped ? ` ${native.skipped} spezielle oder verwaltete Einträge bleiben nur in Chrome.` : ''}`:'Die Leiste wird beim nächsten erfolgreichen Abgleich verbunden.';
+  el('chrome-status').textContent=native.paused?`${browserName}-Abgleich angehalten – bitte Wiederaufnahme prüfen.`:native.linked ? `Gesamte Leiste verbunden.${native.skipped ? ` ${native.skipped} spezielle oder verwaltete Einträge bleiben nur in ${browserName}.` : ''}`:'Die Leiste wird beim nächsten erfolgreichen Abgleich verbunden.';
   el('chrome-recovery').hidden=!native.paused;
 }
 el('server').oninput=el('server').onchange=()=>{el('transport').textContent=el('server').value.startsWith('http:')?'Lokaler Test: Der Zugangsschlüssel wird über HTTP unverschlüsselt übertragen.':'Verschlüsselte Verbindung über deinen Reverse-Proxy.';};
@@ -55,13 +61,13 @@ void send('state').then(data=>{state=data;if(state.url)el('server').value=state.
 el('export-backup').onclick=async()=>{
   try{
     const data=await send('backup');
-    if(!data.initialBackup)throw Error('Noch keine Chrome-Sicherung vorhanden.');
+    if(!data.initialBackup)throw Error(`Noch keine ${browserName}-Sicherung vorhanden.`);
     const url=URL.createObjectURL(new Blob([JSON.stringify({format:'linkdock-chrome-backup-v1',...data},null,2)],{type:'application/json'}));
-    const link=document.createElement('a');link.href=url;link.download='linkdock-chrome-sicherung.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+    const link=document.createElement('a');link.href=url;link.download=`linkdock-${browserName.toLowerCase()}-sicherung.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
   }catch(error){el('chrome-message').textContent=error.message;}
 };
 async function recoverChrome(choice){
-  if(!confirm(choice==='chrome'?'Die aktuelle Chrome-Leiste als lokale Sammlung übernehmen und mit dem Server abgleichen? Nur in LinkDock vorhandene lokale Änderungen können verworfen werden.':'Die LinkDock-Sammlung in die Chrome-Leiste übernehmen? Nur in Chrome vorhandene Änderungen können verworfen werden.'))return;
+  if(!confirm(choice==='chrome'?`Die aktuelle ${browserName}-Leiste als lokale Sammlung übernehmen und mit dem Server abgleichen? Nur in LinkDock vorhandene lokale Änderungen können verworfen werden.`:`Die LinkDock-Sammlung in die ${browserName}-Leiste übernehmen? Nur in ${browserName} vorhandene Änderungen können verworfen werden.`))return;
   el('use-chrome').disabled=el('continue-linkdock').disabled=true;
   try{state=await send('recoverChrome',{choice});render();el('chrome-message').textContent=state.error || 'Wiederaufnahme abgeschlossen.';}catch(error){el('chrome-message').textContent=error.message;}finally{el('use-chrome').disabled=el('continue-linkdock').disabled=false;}
 }
@@ -74,8 +80,8 @@ el('export-original').onclick=async()=>{
     if(!initialBackup)throw Error('Noch keine Sicherung vorhanden.');
     const snapshot=initialBackup.chrome;
     const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-    const children=parent=>snapshot.flat.filter(item=>item.parentId===parent).sort((a,b)=>a.index-b.index).map(item=>item.url===null?`<DT><H3>${escape(item.title)}</H3>\n<DL><p>\n${children(item.id)}</DL><p>\n`:`<DT><A HREF="${escape(item.url)}">${escape(item.title)}</A>\n`).join('');
-    const html='<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>LinkDock – ursprüngliche Chrome-Leiste</TITLE>\n<H1>LinkDock-Sicherung</H1>\n<DL><p>\n'+children(snapshot.barId)+'</DL><p>\n';
+    const children=parent=>snapshot.flat.filter(item=>item.parentId===parent).sort((a,b)=>a.index-b.index).map(item=>item.separator?'<HR>\n':item.url===null?`<DT><H3>${escape(item.title)}</H3>\n<DL><p>\n${children(item.id)}</DL><p>\n`:`<DT><A HREF="${escape(item.url)}">${escape(item.title)}</A>\n`).join('');
+    const html='<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>LinkDock – ursprüngliche '+browserName+'-Leiste</TITLE>\n<H1>LinkDock-Sicherung</H1>\n<DL><p>\n'+children(snapshot.barId)+'</DL><p>\n';
     const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
     const link=document.createElement('a');link.href=url;link.download='linkdock-urspruengliche-leiste.html';link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
   }catch(error){el('chrome-message').textContent=error.message;}

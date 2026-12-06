@@ -1,4 +1,4 @@
-import {ext, nativeSync} from './browser.mjs';
+import {ext, nativeSync, browserName} from './browser.mjs';
 import {serverAddress, serverOrigin} from './server-address.mjs';
 import {normalize, same, merge, editItems} from './core.mjs';
 import {capture, apply, recover, compact} from './native.mjs';
@@ -58,12 +58,12 @@ async function sync() {
   try {
     if (nativeSync && !state.native) {
       // Load the server first so an existing collection can be matched against
-      // Chrome on every device's first import instead of duplicating it.
+      // the browser bar on every device's first import instead of duplicating it.
       const remote = await api(settings);
       const initial = merge(state.base, state.items, remote.items);
       if (initial.conflicts.length) {
         state.conflicts = initial.conflicts;
-        throw Error('Vor der ersten Chrome-Verknüpfung bestehen Konflikte mit dem Server. Bitte lokale Favoriten exportieren und den Konflikt klären.');
+        throw Error(`Vor der ersten ${browserName}-Verknüpfung bestehen Konflikte mit dem Server. Bitte lokale Favoriten exportieren und den Konflikt klären.`);
       }
       state.items = initial.items;
       state.base = remote.items;
@@ -180,8 +180,9 @@ function chromeChanged() {
   nativeTimer = setTimeout(() => { void exclusive(sync).catch(console.error); }, 400);
 }
 if (nativeSync) {
-for (const event of [ext.bookmarks.onCreated, ext.bookmarks.onChanged, ext.bookmarks.onMoved, ext.bookmarks.onRemoved, ext.bookmarks.onChildrenReordered]) event.addListener(chromeChanged);
-ext.bookmarks.onImportBegan.addListener(() => { importingChrome = true; });
-ext.bookmarks.onImportEnded.addListener(() => { importingChrome = false; chromeChanged(); });
+// Firefox has no reorder or import events; reorders arrive there as onMoved.
+for (const event of [ext.bookmarks.onCreated, ext.bookmarks.onChanged, ext.bookmarks.onMoved, ext.bookmarks.onRemoved, ext.bookmarks.onChildrenReordered]) event?.addListener(chromeChanged);
+ext.bookmarks.onImportBegan?.addListener(() => { importingChrome = true; });
+ext.bookmarks.onImportEnded?.addListener(() => { importingChrome = false; chromeChanged(); });
 
 }

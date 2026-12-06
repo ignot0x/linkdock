@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- Firefox-Erweiterung (ab Firefox 140) mit Synchronisierung der kompletten Lesezeichen-Symbolleiste.
+- Nativer Lesezeichenadapter von Chrome und Firefox gemeinsam genutzt; Meldungen nennen den jeweiligen Browser.
+- Firefox-Trennlinien bleiben lokal erhalten und werden im HTML-Export als Trennlinie ausgegeben.
+- Zusätzliches ZIP-Paket für Firefox, direkt bei addons.mozilla.org signierbar.
+
 ## 0.4.2
 
 - Gemeinsamer Quellcode und reproduzierbare Builds für Chrome und Safari.

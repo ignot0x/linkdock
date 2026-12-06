@@ -1,25 +1,25 @@
 export {compact} from './core.mjs';
-import {ext} from './browser.mjs';
+import {ext, browserName, findToolbar} from './browser.mjs';
 import {normalize, merge, ordered, same, compact} from './core.mjs';
 
 // Native mutations cannot be atomic. Persist the intent before writing and pause
 // on interrupted writes, rather than treating a half-applied tree as user deletions.
 export async function tree() {
   const [root] = await ext.bookmarks.getTree();
-  const bars = root.children.filter(node => node.folderType === 'bookmarks-bar' && !node.unmodifiable);
-  const bar = bars.length === 1 ? bars[0] : bars.length === 0 ? root.children.find(node => node.id === '1' && !node.url && !node.unmodifiable) : null;
-  if (!bar) throw Error('Chrome meldet mehrere oder keine eindeutige Lesezeichenleiste. Der Abgleich wurde angehalten.');
+  const bar = findToolbar(root);
+  if (!bar) throw Error(`${browserName} meldet mehrere oder keine eindeutige Lesezeichenleiste. Der Abgleich wurde angehalten.`);
   const flat = [];
   const visit = node => {
     flat.push({id:node.id, parentId:node.parentId, index:node.index, title:node.title,
-      url:node.url ?? null, managed:!!node.unmodifiable});
+      url:node.url ?? null, managed:!!node.unmodifiable, ...(node.type === 'separator' ? {separator:true} : {})});
     if (!node.unmodifiable) for (const child of node.children || []) visit(child);
   };
   for (const child of bar.children || []) visit(child);
   return {barId:bar.id, flat};
 }
 const signature = snapshot => JSON.stringify(snapshot);
-const supported = node => !node.managed && (node.url === null || /^https?:\/\//i.test(node.url));
+// Firefox separators have neither URL nor children; they stay local like bookmarklets.
+const supported = node => !node.managed && !node.separator && (node.url === null || /^https?:\/\//i.test(node.url));
 function decode(snapshot, native, candidates = [], matchExisting = false) {
   const items = [], used = new Set();
   const byNative = new Map();
@@ -41,13 +41,13 @@ function decode(snapshot, native, candidates = [], matchExisting = false) {
   return compact(items);
 }
 export async function capture(state) {
-  if (state.native?.pending) throw Error('Die Übertragung in Chrome wurde unterbrochen. Bitte in den Einstellungen die Wiederaufnahme auswählen.');
+  if (state.native?.pending) throw Error(`Die Übertragung in ${browserName} wurde unterbrochen. Bitte in den Einstellungen die Wiederaufnahme auswählen.`);
   const snapshot = await tree();
   let native = state.native;
-  if (native && native.barId !== snapshot.barId) throw Error('Die Chrome-Lesezeichenleiste hat sich geändert. Der Abgleich wurde angehalten.');
+  if (native && native.barId !== snapshot.barId) throw Error(`Die ${browserName}-Lesezeichenleiste hat sich geändert. Der Abgleich wurde angehalten.`);
   if (!native) {
     native = {device:crypto.randomUUID().replaceAll('-',''), map:{}, base:[], barId:snapshot.barId, skipped:0, pending:false};
-    // Keep the very first Chrome tree and LinkDock collection for recovery/export.
+    // Keep the very first browser tree and LinkDock collection for recovery/export.
     await ext.storage.local.set({initialBackup:{createdAt:Date.now(),chrome:snapshot,linkdock:structuredClone(state.items)}});
     const observed = decode(snapshot,native,state.items,true);
     const ids = new Set(observed.map(item=>item.id));
@@ -63,7 +63,7 @@ export async function capture(state) {
     const result = merge(native.base,state.items,observed);
     if (result.conflicts.length) {
       native.conflicts = result.conflicts;
-      throw Error('Chrome und LinkDock enthalten widersprüchliche Änderungen. Bitte in den Einstellungen auswählen, welche Sammlung übernommen wird.');
+      throw Error(`${browserName} und LinkDock enthalten widersprüchliche Änderungen. Bitte in den Einstellungen auswählen, welche Sammlung übernommen wird.`);
     }
     state.items = compact(result.items);
     native.base = observed;
@@ -74,9 +74,9 @@ export async function capture(state) {
 export async function apply(state, save) {
   const native = state.native;
   if (!native) return;
-  if (native.pending) throw Error('Unterbrochene Chrome-Übertragung: bitte Einstellungen öffnen.');
+  if (native.pending) throw Error(`Unterbrochene ${browserName}-Übertragung: bitte Einstellungen öffnen.`);
   const start = await tree();
-  if (signature(start) !== signature(native.raw)) throw Error('Chrome wurde während des Abgleichs geändert. Beim nächsten Abgleich wird die Änderung berücksichtigt.');
+  if (signature(start) !== signature(native.raw)) throw Error(`${browserName} wurde während des Abgleichs geändert. Beim nächsten Abgleich wird die Änderung berücksichtigt.`);
   const target = compact(state.items);
   if (same(target, compact(native.base))) return;
   const desiredIds = new Set(target.map(item=>item.id));
@@ -100,7 +100,7 @@ export async function apply(state, save) {
         await save(state); // Persist returned native IDs immediately.
       } else {
         const [existing] = await ext.bookmarks.get(id);
-        if (!!existing.url !== (item.type==='bookmark') || existing.unmodifiable) throw Error('Chrome-Eintrag kann nicht verändert werden.');
+        if (existing.type === 'separator' || !!existing.url !== (item.type==='bookmark') || existing.unmodifiable) throw Error(`${browserName}-Eintrag kann nicht verändert werden.`);
         if (existing.parentId !== parentId) await ext.bookmarks.move(id,{parentId});
         if (existing.title !== item.title || (item.type==='bookmark' && existing.url !== item.url))
           await ext.bookmarks.update(id,{title:item.title,...(item.type==='bookmark'?{url:item.url}:{})});
@@ -117,7 +117,7 @@ export async function apply(state, save) {
       delete native.map[node.id];
       await save(state);
     }
-    // Reorder supported nodes, leaving unsupported bookmarks in Chrome.
+    // Reorder supported nodes, leaving unsupported bookmarks in the browser.
     for (const parent of new Set(target.map(item=>item.parentId))) {
       const parentId=parent===null?native.barId:reverse.get(parent);
       const children=ordered(target.filter(item=>item.parentId===parent));
@@ -134,18 +134,18 @@ export async function apply(state, save) {
     // them as the new shared baseline or delete them on the next pass.
     const result = compact(target);
     const comparable=items=>JSON.stringify([...items].sort((a,b)=>a.id.localeCompare(b.id)));
-    if(comparable(observed)!==comparable(result)) throw Error('Chrome wurde während der Übertragung geändert. Bitte Wiederaufnahme in den Einstellungen prüfen.');
+    if(comparable(observed)!==comparable(result)) throw Error(`${browserName} wurde während der Übertragung geändert. Bitte Wiederaufnahme in den Einstellungen prüfen.`);
     native.base=observed;native.raw=final;native.pending=false;native.conflicts=[];
     delete native.writeBackup;
     await save(state);
   } catch(error) {
-    throw Error(`Chrome-Abgleich angehalten: ${error.message}`);
+    throw Error(`${browserName}-Abgleich angehalten: ${error.message}`);
   }
 }
 export async function recover(state,choice) {
   const snapshot=await tree();
   const native=state.native;
-  if(!native) throw Error('Keine Chrome-Verknüpfung vorhanden.');
+  if(!native) throw Error(`Keine ${browserName}-Verknüpfung vorhanden.`);
   if(native.barId!==snapshot.barId) throw Error('Die ursprüngliche Leiste ist nicht verfügbar.');
   await ext.storage.local.set({recoveryBackup:{createdAt:Date.now(),chrome:snapshot,linkdock:structuredClone(state.items),native:structuredClone(native)}});
   const observed=decode(snapshot,native,state.items,true);

@@ -11,6 +11,9 @@ const read=file=>fs.readFileSync(path.join(root,file));
 zip(path.join(out,`linkdock-chrome-${version}.zip`),[
  ...filesIn(path.join(root,'dist/chrome'),'linkdock-chrome/'),
  {name:'linkdock-chrome/README.md',data:read('docs/chrome.md')}]);
+// manifest.json at the archive root: loadable as a temporary add-on and
+// uploadable to addons.mozilla.org for signing without repacking.
+zip(path.join(out,`linkdock-firefox-${version}.zip`),filesIn(path.join(root,'dist/firefox')));
 zip(path.join(out,`linkdock-safari-${version}.zip`),[
  ...filesIn(path.join(root,'dist/safari'),'linkdock-safari/extension/'),
  {name:'linkdock-safari/README.md',data:read('docs/safari.md')},
@@ -18,4 +21,4 @@ zip(path.join(out,`linkdock-safari-${version}.zip`),[
 zip(path.join(out,`linkdock-server-${version}.zip`),[
  ...filesIn(path.join(root,'server'),'linkdock-server/'),
  {name:'linkdock-server/README.md',data:read('docs/server.md')}]);
-console.log(`Packaged Chrome, Safari and server in dist/releases/.`);
+console.log(`Packaged Chrome, Firefox, Safari and server in dist/releases/.`);

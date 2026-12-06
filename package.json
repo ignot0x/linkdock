@@ -1,10 +1,10 @@
 {
   "name": "linkdock",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
-  "description": "Self-hosted bookmark synchronization for Chrome and Safari",
+  "description": "Self-hosted bookmark synchronization for Chrome, Firefox and Safari",
   "engines": {
     "node": ">=20"
   },

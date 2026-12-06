@@ -64,6 +64,8 @@ Chrome bietet keine atomare Transaktion über viele Lesezeichen. Vor dem Übertr
 
 ## Browser-Builds
 
-Gemeinsamer Quellcode liegt in `extension/shared`. Nur `browser.mjs` und `native.mjs` unterscheiden sich je Plattform. Der Build legt diese Dateien nebeneinander in `dist/chrome` bzw. `dist/safari`. Dadurch bleiben Oberfläche, Löschdialog und Synchronisierung in beiden Varianten gleich.
+Gemeinsamer Quellcode liegt in `extension/shared`. Chrome und Firefox teilen den nativen Lesezeichenadapter aus `extension/native`; `browser.mjs` liefert je Plattform Browsername und Erkennung der Leiste (Chrome: `folderType`, Firefox: feste GUID `toolbar_____`). Safari erhält stattdessen einen neutralen `native.mjs`. Der Build legt diese Dateien nebeneinander in `dist/chrome`, `dist/firefox` bzw. `dist/safari`. Dadurch bleiben Oberfläche, Löschdialog und Synchronisierung in allen Varianten gleich.
+
+Firefox kennt Trennlinien als eigenen Knotentyp; sie werden wie Bookmarklets als nicht unterstützt übersprungen. `onChildrenReordered` und Import-Ereignisse fehlen in Firefox; Umsortierungen kommen dort als `onMoved` an.
 
 Safari besitzt keinen nativen Lesezeichenadapter. Sein Adapter reicht nur die gemeinsame Sortierung weiter und verändert keine Safari-Lesezeichen. Die Browser-API wird über `browser` oder `chrome` angesprochen, je nach Plattform.
