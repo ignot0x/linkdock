@@ -54,7 +54,7 @@ Zusätzlich prüft CI JavaScript-Syntax, Dateiverweise und erzeugte ZIP-Pakete. 
 3. ZIP-Inhalte und Änderungen auf persönliche Daten prüfen.
 4. Chrome, Firefox und Safari aus den neuen Paketen testen; die Firefox-ZIP bei addons.mozilla.org signieren lassen.
 5. Änderungen committen und nach GitHub übertragen.
-6. Eine GitHub Release mit den vier ZIP-Paketen aus `dist/releases` erstellen.
+6. Tag `vX.Y.Z` passend zu `package.json` pushen (`git tag vX.Y.Z && git push origin vX.Y.Z`). Der Release-Workflow testet, baut und veröffentlicht die vier ZIP-Pakete mit den Changelog-Notizen als GitHub Release.
 
 Konfigurationen, Datenbanken, Exporte, private Schlüssel und Apple-Signierdateien niemals mit `git add -f` aufnehmen. Der lokale Prüfer ist eine zusätzliche Hilfe und keine Garantie, dass jede Art von Geheimnis erkannt wird.
 
